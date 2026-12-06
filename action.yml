@@ -749,7 +749,7 @@ runs:
       run: |
         set -eu
         existing=$(gh api "repos/$REPO/issues/$PR/comments" --paginate \
-          --jq '.[] | select(.body | startswith("<!-- kicadiff:start -->")) | .id' \
+          --jq '.[] | select((.body | startswith("<!-- kicadiff:start -->")) or (.user.login == "github-actions[bot]" and (.body | endswith("<!-- Sticky Pull Request Commentpcb-structural -->")))) | .id' \
           | head -n 1)
         if [ -n "$existing" ]; then
           echo "Updating existing kicadiff comment $existing"
