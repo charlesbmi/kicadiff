@@ -76,6 +76,7 @@ inputs:
         - "<ver>"   : forced npm semver, e.g. "0.1.0", invoked as
                       `bunx --bun kicadiff@<ver>` (pin if you don't
                       want surprise upgrades)
+        - "source"  : run the CLI bundled with the checked-out action.
         - "skip"    : assume `kicadiff` is already on PATH. Used by the
                       kicadiff repo's own dogfood workflow which
                       `pnpm install`s the source before invoking the
@@ -220,7 +221,7 @@ runs:
       if: ${{ steps.skip-check.outputs.skip != 'true' }}
       uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
       with:
-        bun-version: latest
+        bun-version: "1.4.5"
 
     # KiCad provides the rendering engine (kicad-cli). The PPA carries
     # newer versions than Ubuntu's default; kicadiff requires 9.x+ for the
@@ -248,12 +249,17 @@ runs:
         INPUT_TO: ${{ inputs.to-ref }}
         INPUT_OUTPUT_DIR: ${{ inputs.output-dir }}
         INPUT_INSTALL: ${{ inputs.install-kicadiff }}
+        ACTION_PATH: ${{ github.action_path }}
         PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
         PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
       run: |
         set -eu
 
         case "$INPUT_INSTALL" in
+          source)
+            (cd "$ACTION_PATH" && bun install --production --frozen-lockfile)
+            KICADIFF_CMD=(bun "$ACTION_PATH/src/index.ts")
+            ;;
           skip) KICADIFF_CMD=(kicadiff) ;;
           bunx) KICADIFF_CMD=(bunx --bun kicadiff) ;;
           *)    KICADIFF_CMD=(bunx --bun "kicadiff@$INPUT_INSTALL") ;;
