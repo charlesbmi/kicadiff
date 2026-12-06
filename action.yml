@@ -695,6 +695,8 @@ runs:
             echo "Structural change detected by [kicadiff](https://github.com/sksat/kicadiff)."
           elif [ "$CHANGED_FILES" -gt 0 ]; then
             echo "Visual change detected by [kicadiff](https://github.com/sksat/kicadiff) (rendered output differs without component-level changes)."
+          elif [ "$TEXT_ONLY" = "true" ]; then
+            echo "No component or connectivity changes detected."
           else
             echo "No structural or visual changes detected."
           fi
