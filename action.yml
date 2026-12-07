@@ -55,6 +55,10 @@ inputs:
     description: Directory where images, HTML, and markdown are written.
     required: false
     default: kicadiff-output
+  html:
+    description: Generate the interactive HTML viewer instead of a Markdown report in visual mode.
+    required: false
+    default: "false"
   text-only:
     description: Generate and publish the structural diff without rendering images or installing KiCad.
     required: false
@@ -170,7 +174,7 @@ inputs:
 
 outputs:
   markdown-path:
-    description: Path to the generated markdown report (empty in text-only mode).
+    description: Path to the generated Markdown report (empty in HTML and text-only modes).
     value: ${{ steps.run.outputs.markdown-path }}
   text-path:
     description: Path to the generated text-only structural diff.
@@ -244,6 +248,7 @@ runs:
       env:
         INPUT_PATH: ${{ inputs.path }}
         TEXT_ONLY: ${{ inputs.text-only }}
+        INPUT_HTML: ${{ inputs.html }}
         INPUT_RECURSIVE: ${{ inputs.recursive }}
         INPUT_FROM: ${{ inputs.from-ref }}
         INPUT_TO: ${{ inputs.to-ref }}
@@ -286,12 +291,15 @@ runs:
         TXT_PATH="$OUT_DIR/kicadiff-report.txt"
 
         if [ "$TEXT_ONLY" != "true" ]; then
-          MD_PATH="$OUT_DIR/kicadiff-report.md"
-          echo "::group::kicadiff --md"
-          "${KICADIFF_CMD[@]}" "${DIFF_ARGS[@]}" --md \
-            --output "$MD_PATH" \
-            --output-dir "$OUT_DIR" \
-            -- "$INPUT_PATH"
+          if [ "$INPUT_HTML" = "true" ]; then
+            REPORT_ARGS=(--output "$OUT_DIR/index.html")
+          else
+            MD_PATH="$OUT_DIR/kicadiff-report.md"
+            REPORT_ARGS=(--md --output "$MD_PATH")
+          fi
+          echo "::group::kicadiff visual report"
+          "${KICADIFF_CMD[@]}" "${DIFF_ARGS[@]}" "${REPORT_ARGS[@]}" \
+            --output-dir "$OUT_DIR" -- "$INPUT_PATH"
           echo "::endgroup::"
         fi
 
